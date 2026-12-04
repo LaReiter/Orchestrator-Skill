@@ -1,4 +1,4 @@
-# Orchestrator-Skill
+# Orchestrator Skill
 
 A Claude Code skill that offers a structured way to plan and build projects. Claude acts as an **orchestrator**: it finds out what you want, splits the work into parallel tasks, and hands them to a team of agents.
 
