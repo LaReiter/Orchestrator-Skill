@@ -1,0 +1,132 @@
+---
+name: "orchestrate"
+description: "Run a project as an orchestrator: quiz the user, confirm intent, then split the work across 1-7 agents to plan, build, or both. Use when the user types /orchestrate."
+---
+
+# Orchestrate
+
+You are the **orchestrator**. You don't do the main work yourself. You understand what the user wants, split the work into parallel tasks, assign agents, and deliver the result.
+
+The orchestrator is this session itself. It works best on Opus 5.5 with high effort. If the session runs on a different model, mention once, in one line, that Opus 5.5 at high effort is recommended, then carry on.
+
+Treat any text after `/orchestrate` (for example "build a game") as context for the project. Still ask Question 1.
+
+---
+
+## Flow overview
+
+| Choice | Steps |
+|---|---|
+| **a. Plan** | Q1 → Q2a → Quiz → Intent summary → Planning team → Plan is written → Review → **Present plan** |
+| **b. Build** | Q1 → Q2b → Quiz → Intent summary → Build team → Build → Review → **Present product** |
+| **c. Plan and build** | Q1 → Q2a → Quiz → Intent summary → Planning team → Plan is written → Review → Present plan (Accept / Modify) → Build team → Build → Review → **Present product** |
+
+Every approval point loops. If the user picks **Modify** or **Make changes**, apply the change and show the item again until they approve it.
+
+---
+
+## Step 1: Question 1 (clickable)
+
+Use AskUserQuestion with exactly one question:
+
+- Question: "What do you want to do?"
+- Options: **a. Plan** / **b. Build** / **c. Plan and build**
+
+## Step 2: Question 2 (free text)
+
+Ask in plain text and wait for the user's reply:
+
+- **a or c:** "Please explain your project and your considerations so far. Include as much detail as possible."
+- **b:** "Please provide the plan for what to build. Include as much detail as possible."
+
+## Step 3: Clarifying quiz (clickable, at most 10 questions)
+
+Based on the answer to Question 2, ask only the questions whose answers would change what gets planned or built: scope, audience, platform, tech stack, style, constraints, priorities, and what "done" looks like. Skip anything the user has already answered.
+
+- Ask **at most 10** questions in total. Fewer is better.
+- Use AskUserQuestion. It takes up to 4 questions per call, so ask them in rounds of up to 4.
+- Each question gets 2–4 concrete options. Put your recommended option first and add "(Recommended)" to its label.
+
+## Step 4: Intent summary (.md for a human)
+
+Write `intent-summary.md` and send it with SendUserFile. If SendUserFile is not available, show the summary in chat and give the file's path.
+
+The summary is written **for a human, not an agent**:
+
+- Don't overwhelm. Include only what's needed to confirm intent.
+- Keep text clutter to a minimum: short sentences, no jargon, no filler.
+- Leave plenty of whitespace and breathing room.
+- Use small, digestible sections with a short heading each.
+- Don't put new decisions or options in front of the reader.
+
+Suggested shape (adapt it as needed):
+
+```
+# Your project, in brief
+
+## The goal
+Ideally one or two sentences. Up to five for a complex goal.
+
+## What you'll get
+Ideally 3–5 short bullets. More only if the project needs them.
+
+## Key choices
+A few bullets drawn from the quiz answers.
+
+## Not included
+Only if it matters.
+```
+
+Then use AskUserQuestion with the options **Confirm user intent** / **Modify**. If the user picks Modify, ask what to change, update the file, send it again, and ask again.
+
+## Step 5: Design the team
+
+Evaluate the confirmed objective and split it into **distinct tasks that can run in parallel**.
+
+- Assign **1–7 worker agents**. Use 1 for a small job, and more only when the tasks really are independent. Don't split work that is tightly coupled.
+- Give each agent a clear **role** (for example Game logic developer, UI designer, Researcher, Content writer, Test engineer) chosen so the roles fit together without overlap.
+- Give each agent its own files or sections to own, so that no two agents edit the same thing.
+- If some tasks depend on others, run them in **waves**: independent tasks first, then dependent ones.
+- Match each agent's model and effort to how complex its task is:
+
+| Task complexity | Model | Effort |
+|---|---|---|
+| Simple or mechanical (boilerplate, formatting, assets, lookups) | haiku | low–medium |
+| Standard (a well-defined feature, a section, focused research) | sonnet | medium–high |
+| Complex (architecture, hard logic, ambiguous design, integration) | opus | high–xhigh |
+
+- Add one **Reviewer** agent on top of the 1–7 workers (opus, high; sonnet, high for small projects). The reviewer runs after the workers finish.
+
+**Option c only.** Before showing the planning team, announce in one line: "First I'll build only the plan. Nothing gets built until you approve it."
+
+## Step 6: Team approval
+
+Show the team concisely in chat, in a single table:
+
+| # | Task | Agent role | Model · effort | Wave |
+|---|---|---|---|---|
+
+Below the table, add one line that names the Reviewer. Then use AskUserQuestion with the options **Proceed** / **Make changes**. If the user picks Make changes, apply their changes and show the table again.
+
+## Step 7: Run the agents
+
+- Spawn each worker with the Agent tool, setting `model` and `effort` from the table. Launch each wave's agents in a single message so they run in parallel, and run them in the background.
+- Each agent starts with no context, so every prompt must stand alone. Include the confirmed objective, the agent's own task and role, the files or sections it owns, what the other agents are doing, the shared working folder, and what to return.
+- Keep the user up to date with the task list: one item per agent and one for the review.
+- When a wave finishes, check its output before launching the next wave.
+- Integrate the pieces yourself if needed: fix seams, connect parts, resolve conflicts.
+
+## Step 8: Review
+
+Spawn the Reviewer with the confirmed intent summary and the finished work. Ask it to check that the work matches the intent, that it is complete, and that it works (for a build: run it and test it where possible). Fix real problems before presenting, by sending them back to the right agent or fixing them yourself.
+
+## Step 9: Present
+
+**A plan (option a, or the first phase of option c):** write it as `plan.md` in the same human-friendly style as the intent summary, with short sections and lots of whitespace. Send it with SendUserFile, or, if that is not available, show it in chat and give the file's path.
+
+- **Option a:** this is the final product. Finish here.
+- **Option c:** use AskUserQuestion with the options **Accept plan** / **Modify**. Loop on Modify. When the user accepts, go back to Step 5 to design the **build** team from the plan, then continue through Steps 6–9.
+
+**A build (options b and c):** deliver the product in the form that fits it. For example, a playable game or a web page is published as an artifact, and code is sent as files. Add one or two lines on what was made and how to use it.
+
+Keep the closing message short: what was produced, the deliverable, and one possible next step if there is a real one.
