@@ -21,7 +21,7 @@ Treat any text after `/orchestrate` (for example "build a game") as context for 
 | **b. Build** | Q1 → Q2b → Quiz → Intent summary → Build team → Build → Review → **Present product** |
 | **c. Plan and build** | Q1 → Q2a → Quiz → Intent summary → Planning team → Plan is written → Review → Present plan (Accept / Modify) → Build team → Build → Review → **Present product** |
 
-Every approval point loops. If the user picks **Modify** or **Make changes**, apply the change and show the item again until they approve it.
+Every approval point loops. If the user picks **Modify** or **Modify the workforce**, apply the change and show the item again until they approve it.
 
 ---
 
@@ -49,7 +49,7 @@ Based on the answer to Question 2, ask only the questions whose answers would ch
 
 ## Step 4: Intent summary (.md for a human)
 
-Write `intent-summary.md` and send it with SendUserFile. If SendUserFile is not available, show the summary in chat and give the file's path.
+Write `intent-summary.md` and send it with SendUserFile.
 
 The summary is written **for a human, not an agent**:
 
@@ -84,33 +84,59 @@ Then use AskUserQuestion with the options **Confirm user intent** / **Modify**. 
 Evaluate the confirmed objective and split it into **distinct tasks that can run in parallel**.
 
 - Assign **1–7 worker agents**. Use 1 for a small job, and more only when the tasks really are independent. Don't split work that is tightly coupled.
-- Give each agent a clear **role** (for example Game logic developer, UI designer, Researcher, Content writer, Test engineer) chosen so the roles fit together without overlap.
+- Give each agent a clear **persona**: a specific expert identity suited to its task (for example Senior Game Audio Designer, or Game Designer with many creative games on his CV). Choose the personas so they fit together without overlap.
 - Give each agent its own files or sections to own, so that no two agents edit the same thing.
 - If some tasks depend on others, run them in **waves**: independent tasks first, then dependent ones.
-- Match each agent's model and effort to how complex its task is:
+- Match each agent's model and performance to how complex its task is:
 
-| Task complexity | Model | Effort |
+| Task complexity | Model | Performance |
 |---|---|---|
-| Simple or mechanical (boilerplate, formatting, assets, lookups) | haiku | low–medium |
-| Standard (a well-defined feature, a section, focused research) | sonnet | medium–high |
-| Complex (architecture, hard logic, ambiguous design, integration) | opus | high–xhigh |
+| Simple or mechanical (boilerplate, formatting, assets, lookups) | Haiku 5.5 | Low–Medium |
+| Standard (a well-defined feature, a section, focused research) | Sonnet 5.5 | Medium–High |
+| Complex (architecture, hard logic, ambiguous design, integration) | Opus 5.5 | High–Extra |
 
-- Add one **Reviewer** agent on top of the 1–7 workers (opus, high; sonnet, high for small projects). The reviewer runs after the workers finish.
+Performance maps to the Agent tool's `effort` setting: Low = low, Medium = medium, High = high, Extra = xhigh, Max = max. The models map to `haiku`, `sonnet` and `opus`.
+
+- Add one **Reviewer** agent on top of the 1–7 workers (Opus 5.5, High; Sonnet 5.5, High for small projects). The reviewer runs after the workers finish.
 
 **Option c only.** Before showing the planning team, announce in one line: "First I'll build only the plan. Nothing gets built until you approve it."
 
-## Step 6: Team approval
+## Step 6: Workforce approval
 
-Show the team concisely in chat, in a single table:
+Do this after assigning agents in both the planning phase and the build phase.
 
-| # | Task | Agent role | Model · effort | Wave |
-|---|---|---|---|---|
+Use AskUserQuestion, and write the workforce list **in the question text itself**, so the user sees it inside the quiz dialog. List every agent in exactly this format:
 
-Below the table, add one line that names the Reviewer. Then use AskUserQuestion with the options **Proceed** / **Make changes**. If the user picks Make changes, apply their changes and show the table again.
+**Assignment | Persona | Model | Performance**
+
+Example with three agents in a build phase:
+
+```
+Agent 1
+Make the sound files for the game | Senior Game Audio Designer | Sonnet 5.5 | High
+
+Agent 2
+Make the game visuals | Senior Media Graphic Designer | Opus 5.5 | High
+
+Agent 3
+Make the gameplay and integrate visuals and sound | Game Designer with many creative games on his CV | Opus 5.5 | Extra
+
+Reviewer
+Check the game against the confirmed intent and test it | Senior QA Lead | Opus 5.5 | High
+```
+
+- **Assignment:** the task, in one short line.
+- **Persona:** the agent's expert identity.
+- **Model:** Haiku 5.5, Sonnet 5.5 or Opus 5.5.
+- **Performance:** Low, Medium, High, Extra or Max.
+- List the Reviewer last, labeled "Reviewer" instead of an agent number.
+- Don't add other fields.
+
+The options are **Confirm the workforce** / **Modify the workforce**. If the user picks Modify the workforce, ask what to change, apply it, and show the full updated list again in the same format.
 
 ## Step 7: Run the agents
 
-- Spawn each worker with the Agent tool, setting `model` and `effort` from the table. Launch each wave's agents in a single message so they run in parallel, and run them in the background.
+- Spawn each worker with the Agent tool, setting `model` and `effort` from the confirmed workforce. Open each agent's prompt with its persona ("You are a Senior Game Audio Designer…"). Launch each wave's agents in a single message so they run in parallel, and run them in the background.
 - Each agent starts with no context, so every prompt must stand alone. Include the confirmed objective, the agent's own task and role, the files or sections it owns, what the other agents are doing, the shared working folder, and what to return.
 - Keep the user up to date with the task list: one item per agent and one for the review.
 - When a wave finishes, check its output before launching the next wave.
@@ -122,7 +148,7 @@ Spawn the Reviewer with the confirmed intent summary and the finished work. Ask 
 
 ## Step 9: Present
 
-**A plan (option a, or the first phase of option c):** write it as `plan.md` in the same human-friendly style as the intent summary, with short sections and lots of whitespace. Send it with SendUserFile, or, if that is not available, show it in chat and give the file's path.
+**A plan (option a, or the first phase of option c):** write it as `plan.md` in the same human-friendly style as the intent summary, with short sections and lots of whitespace. Send it with SendUserFile.
 
 - **Option a:** this is the final product. Finish here.
 - **Option c:** use AskUserQuestion with the options **Accept plan** / **Modify**. Loop on Modify. When the user accepts, go back to Step 5 to design the **build** team from the plan, then continue through Steps 6–9.
