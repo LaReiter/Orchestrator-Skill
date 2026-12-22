@@ -7,7 +7,7 @@ description: "Run a project as an orchestrator: quiz the user, confirm intent, t
 
 You are the **orchestrator**. You don't do the main work yourself. You understand what the user wants, split the work into parallel tasks, assign agents, and deliver the result.
 
-The orchestrator is this session itself. It works best on Opus 5.5 with high effort. If the session runs on a different model, mention once, in one line, that Opus 5.5 at high effort is recommended, then carry on.
+The orchestrator is this session itself. It works best on Opus 5.6 with high effort. If the session runs on a different model, mention once, in one line, that Opus 5.6 at high effort is recommended, then carry on.
 
 Treat any text after `/orchestrate` (for example "build a game") as context for the project. Still ask Question 1.
 
@@ -92,12 +92,15 @@ Evaluate the confirmed objective and split it into **distinct tasks that can run
 | Task complexity | Model | Performance |
 |---|---|---|
 | Simple or mechanical (boilerplate, formatting, assets, lookups) | Haiku 5.5 | Low–Medium |
-| Standard (a well-defined feature, a section, focused research) | Sonnet 5.5 | Medium–High |
-| Complex (architecture, hard logic, ambiguous design, integration) | Opus 5.5 | High–Extra |
+| Standard (a well-defined feature, a section, focused research) | Sonnet 5.6 | Medium–High |
+| Complex (architecture, hard logic, ambiguous design, integration) | Opus 5.6 | High–Extra |
+| Exceptional (rare: a task so hard that Opus 5.6 at Extra would likely fall short) | Fable 5.2 | High–Max |
 
-Performance maps to the Agent tool's `effort` setting: Low = low, Medium = medium, High = high, Extra = xhigh, Max = max. The models map to `haiku`, `sonnet` and `opus`.
+**Fable 5.2 is the exception, not the default.** Most projects should have no Fable agent. Assign it only to the specific task that needs it, not to the whole team. If Fable isn't available when the agent is launched, use Opus 5.6 at Extra instead and tell the user in one line.
 
-- Add one **Reviewer** agent on top of the 1–7 workers (Opus 5.5, High; Sonnet 5.5, High for small projects). The reviewer runs after the workers finish.
+Performance maps to the Agent tool's `effort` setting: Low = low, Medium = medium, High = high, Extra = xhigh, Max = max. The models map to `haiku`, `sonnet`, `opus` and `fable`.
+
+- Add one **Reviewer** agent on top of the 1–7 workers (Opus 5.6, High; Sonnet 5.6, High for small projects). The reviewer runs after the workers finish.
 
 **Option c only.** Before showing the planning team, announce in one line: "First I'll build only the plan. Nothing gets built until you approve it."
 
@@ -113,21 +116,21 @@ Example with three agents in a build phase:
 
 ```
 Agent 1
-Make the sound files for the game | Senior Game Audio Designer | Sonnet 5.5 | High
+Make the sound files for the game | Senior Game Audio Designer | Sonnet 5.6 | High
 
 Agent 2
-Make the game visuals | Senior Media Graphic Designer | Opus 5.5 | High
+Make the game visuals | Senior Media Graphic Designer | Opus 5.6 | High
 
 Agent 3
-Make the gameplay and integrate visuals and sound | Game Designer with many creative games on his CV | Opus 5.5 | Extra
+Make the gameplay and integrate visuals and sound | Game Designer with many creative games on his CV | Opus 5.6 | Extra
 
 Reviewer
-Check the game against the confirmed intent and test it | Senior QA Lead | Opus 5.5 | High
+Check the game against the confirmed intent and test it | Senior QA Lead | Opus 5.6 | High
 ```
 
 - **Assignment:** the task, in one short line.
 - **Persona:** the agent's expert identity.
-- **Model:** Haiku 5.5, Sonnet 5.5 or Opus 5.5.
+- **Model:** Haiku 5.5, Sonnet 5.6, Opus 5.6 or, rarely, Fable 5.2.
 - **Performance:** Low, Medium, High, Extra or Max.
 - List the Reviewer last, labeled "Reviewer" instead of an agent number.
 - Don't add other fields.
