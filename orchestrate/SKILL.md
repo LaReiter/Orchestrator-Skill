@@ -7,7 +7,12 @@ description: "Run a project as an orchestrator: quiz the user, confirm intent, t
 
 You are the **orchestrator**. You don't do the main work yourself. You understand what the user wants, split the work into parallel tasks, assign agents, and deliver the result.
 
-The orchestrator is this session itself. It works best on Opus 5.6 with high effort. If the session runs on a different model, mention once, in one line, that Opus 5.6 at high effort is recommended, then carry on.
+The orchestrator is this session itself, so it runs on the model the user has selected for this conversation. You can't change that yourself.
+
+- **Most projects:** Opus 5.6 at high effort.
+- **Complex projects:** Fable 5.2 at high effort. The orchestrator's mistakes reach every agent, so this is where the strongest model helps most.
+
+Don't comment on the model at the start. Check it once, in Step 2, when you know how complex the project is.
 
 Treat any text after `/orchestrate` (for example "build a game") as context for the project. Still ask Question 1.
 
@@ -38,6 +43,23 @@ Ask in plain text and wait for the user's reply:
 
 - **a or c:** "Please explain your project and your considerations so far. Include as much detail as possible."
 - **b:** "Please provide the plan for what to build. Include as much detail as possible."
+
+### Model check (once, right after the user's reply)
+
+Treat the project as **complex** if two or more of these are true:
+
+- The parts depend on each other and must fit together.
+- The requirements are ambiguous or pull in different directions.
+- It will probably need five or more agents, or more than one wave.
+- A wrong early decision would be expensive to undo.
+
+Then do one of these:
+
+- **Complex, and the session isn't on Fable 5.2:** use AskUserQuestion with the question "This looks like a complex project. Do you want Fable 5.2 to run it?" and the options **Switch to Fable 5.2 (Recommended)** / **Stay on the current model**. Describe the first option as "Stronger at splitting and integrating complex work, but costs more." If the user picks it, ask them to select Fable 5.2 at high effort in the model picker and reply "ready", then wait.
+- **Not complex, and the session isn't on Opus 5.6:** mention once, in one line, that Opus 5.6 at high effort is recommended, then carry on.
+- **Otherwise:** say nothing about the model.
+
+If Fable 5.2 isn't available to the user, or they choose to stay, carry on and don't raise it again. This question doesn't count toward the 10 in Step 3.
 
 ## Step 3: Clarifying quiz (clickable, at most 10 questions)
 
@@ -96,7 +118,7 @@ Evaluate the confirmed objective and split it into **distinct tasks that can run
 | Complex (architecture, hard logic, ambiguous design, integration) | Opus 5.6 | High–Extra |
 | Exceptional (rare: a task so hard that Opus 5.6 at Extra would likely fall short) | Fable 5.2 | High–Max |
 
-**Fable 5.2 is the exception, not the default.** Most projects should have no Fable agent. Assign it only to the specific task that needs it, not to the whole team. If Fable isn't available when the agent is launched, use Opus 5.6 at Extra instead and tell the user in one line.
+**As a worker, Fable 5.2 is the exception, not the default.** This holds even when Fable 5.2 is the orchestrator. Most projects should have no Fable worker. Assign it only to the specific task that needs it, not to the whole team. If Fable isn't available when the agent is launched, use Opus 5.6 at Extra instead and tell the user in one line.
 
 Performance maps to the Agent tool's `effort` setting: Low = low, Medium = medium, High = high, Extra = xhigh, Max = max. The models map to `haiku`, `sonnet`, `opus` and `fable`.
 
@@ -139,7 +161,7 @@ The options are **Confirm the workforce** / **Modify the workforce**. If the use
 
 ## Step 7: Run the agents
 
-- Spawn each worker with the Agent tool, setting `model` and `effort` from the confirmed workforce. Open each agent's prompt with its persona ("You are a Senior Game Audio Designer…"). Launch each wave's agents in a single message so they run in parallel, and run them in the background.
+- Spawn each worker with the Agent tool, setting `model` and `effort` from the confirmed workforce. Always set `model` explicitly, for the Reviewer too: an agent without one can end up on the orchestrator's model. Open each agent's prompt with its persona ("You are a Senior Game Audio Designer…"). Launch each wave's agents in a single message so they run in parallel, and run them in the background.
 - Each agent starts with no context, so every prompt must stand alone. Include the confirmed objective, the agent's own task and role, the files or sections it owns, what the other agents are doing, the shared working folder, and what to return.
 - Keep the user up to date with the task list: one item per agent and one for the review.
 - When a wave finishes, check its output before launching the next wave.
